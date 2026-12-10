@@ -15,6 +15,7 @@ export interface LResult {
 
 const DEG = 180 / Math.PI
 const WRIST = 0
+const PINKY_MCP = 17
 const THUMB = { mcp: 2, ip: 3, tip: 4 }
 const INDEX = { mcp: 5, pip: 6, tip: 8 }
 const OTHERS = [{ pip: 10, tip: 12 }, { pip: 14, tip: 16 }, { pip: 18, tip: 20 }]
@@ -31,10 +32,12 @@ function angleBetween(a: Point, b: Point): number {
 export function analyzeHand(points: Point[], score: number, s: Settings): LResult {
   const jointAngle = (a: number, joint: number, b: number) =>
     angleBetween(minus(points[a], points[joint]), minus(points[b], points[joint]))
+  const fromPinky = (i: number) => length(minus(points[i], points[PINKY_MCP]))
   const fromWrist = (i: number) => length(minus(points[i], points[WRIST]))
 
   const extended = [
-    jointAngle(THUMB.mcp, THUMB.ip, THUMB.tip) > 145,
+    // Reto e apontando para fora: cruzado sobre a palma não conta como aberto.
+    jointAngle(THUMB.mcp, THUMB.ip, THUMB.tip) > 145 && fromPinky(THUMB.tip) > fromPinky(THUMB.ip),
     jointAngle(INDEX.mcp, INDEX.pip, INDEX.tip) > 150,
     ...OTHERS.map((f) => fromWrist(f.tip) > 1.1 * fromWrist(f.pip)),
   ]

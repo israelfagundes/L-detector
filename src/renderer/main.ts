@@ -8,8 +8,8 @@ import { Camera, usableCameras } from './camera'
 import { drawOutput, type Overlay } from './compose'
 import { drawDebug } from './debug'
 import { createDetector, type Detection, type Detector } from './detector'
-import { FrameReader } from './frameReader'
-import { detectLoop } from './loop'
+import { FrameReader, GpuLostError } from './frameReader'
+import { TimeoutError, detectLoop, withTimeout } from './loop'
 import { mountPanel } from './panel'
 
 declare global {
@@ -18,6 +18,8 @@ declare global {
 
 const SAVE_MS = 300
 const CAMERA_RETRY_MS = 2000
+const DETECT_TIMEOUT_MS = 5000
+const RELOAD_MS = 1000
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
@@ -39,6 +41,15 @@ function notice(key: string, message: string | null): void {
   if (message) notices.set(key, message)
   else notices.delete(key)
   $('notices').replaceChildren(...[...notices.values()].map((m) => Object.assign(document.createElement('li'), { textContent: m })))
+}
+
+// Depois que a GPU reinicia, nem o vídeo nem o TensorFlow se recuperam: só recarregando a janela.
+let reloading = false
+function reload(): void {
+  if (reloading) return
+  reloading = true
+  notice('gpu', 'A GPU parou de responder. Reiniciando o vídeo…')
+  setTimeout(() => location.reload(), RELOAD_MS)
 }
 
 // ---- ajustes ----
@@ -109,7 +120,7 @@ camera.onFrame = (frame) => {
       if (pixels) window.ld.sendFrame(pixels)
       notice('output', null)
     },
-    (e) => notice('output', `Falha ao preparar o vídeo: ${e.message}`),
+    (e) => (e instanceof GpuLostError ? reload() : notice('output', `Falha ao preparar o vídeo: ${e.message}`)),
   )
 }
 
@@ -144,6 +155,11 @@ async function connect(): Promise<void> {
     if (!id) throw new DOMException('', 'NotFoundError')
     select.value = id
     await camera.start(id)
+    // Fixa a câmera padrão: sem isso, desconectá-la abriria outra no meio da call.
+    if (settings.cameraId === null) {
+      settings = { ...settings, cameraId: id }
+      saveSoon()
+    }
     notice('camera', null)
   } catch (e) {
     const { name, message } = e as DOMException
@@ -196,12 +212,13 @@ void detectLoop(
       return
     }
     analyzed = frames
-    applyDetection(await detector.detect(raw))
+    applyDetection(await withTimeout(detector.detect(raw), DETECT_TIMEOUT_MS))
     notice('detector', null)
   },
   (e) => {
     console.error(e)
     visible = trigger.update(false, performance.now(), settings)
+    if (e instanceof TimeoutError) return reload()
     notice('detector', `A detecção falhou: ${e instanceof Error ? e.message : e}. Tentando de novo…`)
   },
   new AbortController().signal,

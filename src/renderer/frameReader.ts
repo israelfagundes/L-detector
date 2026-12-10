@@ -35,6 +35,9 @@ void main() {
   bytes = vec4(value(x, row), value(x + 1, row), value(x + 2, row), value(x + 3, row));
 }`
 
+/** A GPU reiniciou e levou junto o que estava nela. */
+export class GpuLostError extends Error {}
+
 /** Lê um canvas como quadro YUV 4:2:0, sem travar a thread à espera da GPU. */
 export class FrameReader {
   private readonly gl: WebGL2RenderingContext
@@ -83,7 +86,9 @@ export class FrameReader {
       gl.readPixels(0, 0, OUT_W, OUT_H, gl.RGBA, gl.UNSIGNED_BYTE, 0)
       const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!
       gl.flush()
-      while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((done) => setTimeout(done, 2))
+      while (!gl.isContextLost() && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((done) => setTimeout(done, 2))
+      // Sem esta checagem a leitura devolveria zeros, que em YUV é uma tela verde.
+      if (gl.isContextLost()) throw new GpuLostError('a GPU reiniciou')
       gl.deleteSync(fence)
       const frame = new Uint8Array(FRAME_BYTES)
       gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, frame)

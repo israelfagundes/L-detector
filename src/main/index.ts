@@ -7,6 +7,7 @@ import type { CamStatus, StoredImage } from '../shared/ipc'
 import { parseSettings } from '../shared/settings'
 import { VirtualCamera } from './virtualCamera'
 
+const HOME = 'app://l-detector/'
 const RENDERER = join(app.getAppPath(), 'out/renderer')
 const userFile = (name: string) => join(app.getPath('userData'), name)
 
@@ -85,12 +86,15 @@ function createWindow(): void {
     },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('will-navigate', (e) => {
+    // Recarregar a própria página é como o vídeo se recupera de uma queda da GPU.
+    if (e.url !== HOME) e.preventDefault()
+  })
   win.on('closed', () => {
     win = null
     app.quit()
   })
-  void win.loadURL('app://l-detector/')
+  void win.loadURL(HOME)
 }
 
 if (!app.requestSingleInstanceLock()) {

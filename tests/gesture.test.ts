@@ -18,6 +18,7 @@ test.each([
   ['só indicador', { thumb: false }],
   ['só polegar', { index: false }],
 ])('recusa %s', (_n, o) => expect(analyze(o)).toMatchObject({ isL: false, reason: 'dedos' }))
+test('recusa polegar esticado, mas cruzado sobre a palma', () => expect(analyze({ angle: -55 }).reason).toBe('dedos'))
 test('recusa ângulo fechado', () => expect(analyze({ angle: 30 }).reason).toBe('angulo'))
 test('recusa confiança baixa', () => expect(analyze({}, {}, 0.4).reason).toBe('confianca'))
 test.each([
