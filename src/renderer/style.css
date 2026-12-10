@@ -1,0 +1,54 @@
+:root {
+  color-scheme: dark;
+  --bg: #14171a;
+  --panel: #1c2024;
+  --line: #31373d;
+  --text: #e8ebed;
+  --muted: #9aa4ad;
+  --accent: #6ee787;
+  --warn: #ffb454;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+main { padding: 20px; overflow-y: auto; }
+.preview { position: relative; aspect-ratio: 16 / 9; max-height: calc(100vh - 190px); margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; }
+.preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#output { transform: scaleX(-1); }
+.source { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; align-items: center; margin-top: 18px; }
+.image { display: flex; gap: 12px; align-items: center; min-width: 0; }
+#image-name { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+select, button {
+  font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; max-width: 100%;
+}
+button { cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#status { margin: 16px 0 0; color: var(--warn); }
+#status[data-state='ok'] { color: var(--accent); }
+#notices { margin: 8px 0 0; padding: 0; list-style: none; color: var(--warn); }
+aside { background: var(--panel); border-left: 1px solid var(--line); padding: 20px; overflow-y: auto; }
+h1 { font-size: 16px; margin: 0 0 14px; }
+.check { display: flex; gap: 10px; align-items: flex-start; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.row { margin-bottom: 16px; }
+.row-head { display: flex; justify-content: space-between; gap: 8px; }
+.row output { font-variant-numeric: tabular-nums; }
+.row input { width: 100%; margin: 6px 0 2px; accent-color: var(--accent); }
+.row p { margin: 0; color: var(--muted); font-size: 12px; }
+/* Janela estreita (lado a lado com a call): a prévia fica presa no topo enquanto os ajustes rolam. */
+@media (max-width: 760px) {
+  body { display: block; height: auto; padding: 0 16px 16px; }
+  main { display: contents; }
+  .preview { position: sticky; top: 0; z-index: 1; max-height: 45vh; border-radius: 0 0 8px 8px; }
+  aside { margin: 20px -16px -16px; border-left: 0; border-top: 1px solid var(--line); }
+}
